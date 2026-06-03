@@ -1,8 +1,324 @@
-/*
+/* ── Anki Plugin Styles ──────────────────────────────────────────────── */
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+/* ── Review View wrapper ────────────────────────────────────────────── */
+.anki-review-wrap {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	max-width: 720px;
+	margin: 0 auto;
+	padding: 16px 24px 24px;
+	gap: 16px;
+}
 
-If your plugin does not need CSS, delete this file.
+.anki-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px;
+}
 
-*/
+.anki-deck-name {
+	font-weight: 700;
+	font-size: 0.85em;
+	color: var(--text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.anki-stats-bar {
+	display: flex;
+	gap: 8px;
+}
+
+.anki-stat {
+	font-size: 0.8em;
+	font-weight: 600;
+	padding: 2px 10px;
+	border-radius: 20px;
+}
+
+.anki-stat-new  { background: rgba(59,130,246,0.15); color: #3b82f6; }
+.anki-stat-due  { background: rgba(245,158,11,0.15); color: #f59e0b; }
+.anki-stat-done { background: rgba(16,185,129,0.15); color: #10b981; }
+
+.anki-queue-bar {
+	width: 100%;
+	font-size: 0.78em;
+	color: var(--text-faint);
+	text-align: right;
+}
+
+/* ── Card ───────────────────────────────────────────────────────────── */
+.anki-card {
+	flex: 1;
+	background: var(--background-secondary);
+	border-radius: 16px;
+	padding: 36px 40px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-height: 240px;
+	box-shadow: 0 2px 14px rgba(0,0,0,0.07);
+}
+
+.anki-card-front {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+
+.anki-pos-tag {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: 0.7em;
+	font-weight: 700;
+	padding: 2px 12px;
+	border-radius: 20px;
+	text-transform: uppercase;
+	letter-spacing: 0.07em;
+}
+
+.anki-word {
+	font-size: 2.8em;
+	font-weight: 800;
+	text-align: center;
+	color: var(--text-normal);
+	margin: 0;
+	line-height: 1.1;
+}
+
+.anki-context-hint {
+	text-align: center;
+	color: var(--text-muted);
+	font-size: 0.88em;
+	max-width: 90%;
+	line-height: 1.5;
+}
+
+.anki-blanked-sentence { font-style: italic; }
+
+.anki-source-hint {
+	font-size: 0.82em;
+	color: var(--text-faint);
+}
+
+/* ── Answer back ────────────────────────────────────────────────────── */
+.anki-card-back {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.anki-card-back hr {
+	border: none;
+	border-top: 1px solid var(--background-modifier-border);
+	margin: 0;
+}
+
+.anki-pronunciation {
+	color: var(--text-muted);
+	font-style: italic;
+	font-size: 0.95em;
+	margin: 0;
+}
+
+.anki-definition {
+	font-size: 1.12em;
+	font-weight: 600;
+	color: var(--text-normal);
+	margin: 0;
+	line-height: 1.4;
+}
+
+.anki-examples {
+	margin: 0;
+	padding-left: 20px;
+	color: var(--text-muted);
+	font-size: 0.9em;
+}
+
+.anki-examples li { margin-bottom: 4px; }
+
+.anki-context-block {
+	background: var(--background-primary);
+	border-left: 3px solid var(--interactive-accent);
+	padding: 10px 14px;
+	border-radius: 0 6px 6px 0;
+	font-size: 0.9em;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.anki-context-sentence {
+	font-style: italic;
+	color: var(--text-normal);
+}
+
+.anki-context-source {
+	font-size: 0.82em;
+	color: var(--text-faint);
+}
+
+.anki-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-top: 2px;
+}
+
+.anki-tag {
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: 0.72em;
+	padding: 2px 8px;
+	border-radius: 10px;
+}
+
+/* ── Show Answer ────────────────────────────────────────────────────── */
+.anki-show-answer-btn {
+	width: 100%;
+	padding: 14px;
+	font-size: 1em;
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.anki-hint {
+	text-align: center;
+	color: var(--text-faint);
+	font-size: 0.78em;
+	margin: 2px 0 0;
+}
+
+/* ── Rating buttons ─────────────────────────────────────────────────── */
+.anki-rating-buttons {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 10px;
+}
+
+.anki-rating-btn {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 12px 6px;
+	border-radius: 10px;
+	border: none;
+	cursor: pointer;
+	color: #fff;
+	font-weight: 600;
+	gap: 3px;
+	transition: transform 0.1s, filter 0.1s;
+}
+
+.anki-rating-btn:hover  { transform: translateY(-2px); filter: brightness(1.08); }
+.anki-rating-btn:active { transform: translateY(0); }
+
+.anki-btn-label    { font-size: 0.95em; }
+.anki-btn-interval { font-size: 0.72em; opacity: 0.82; }
+
+.anki-btn-again { background: #ef4444; }
+.anki-btn-hard  { background: #f97316; }
+.anki-btn-good  { background: #22c55e; }
+.anki-btn-easy  { background: #3b82f6; }
+
+/* ── Session complete ────────────────────────────────────────────────── */
+.anki-session-complete {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	flex: 1;
+	gap: 12px;
+	text-align: center;
+}
+
+.anki-complete-icon { font-size: 4em; }
+
+/* ── Modals ─────────────────────────────────────────────────────────── */
+.anki-modal-buttons {
+	display: flex;
+	gap: 10px;
+	justify-content: flex-end;
+	margin-top: 20px;
+}
+
+/* ── Analyze modal ───────────────────────────────────────────────────── */
+.anki-analyze-btn {
+	width: 100%;
+	margin: 8px 0 4px;
+}
+
+.anki-analysis-results { margin-top: 10px; }
+
+.anki-analysis-meta p {
+	margin: 3px 0;
+	font-size: 0.88em;
+	color: var(--text-muted);
+}
+
+.anki-word-row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.anki-word-info { flex: 1; }
+
+.anki-word-term {
+	font-weight: 700;
+	font-size: 1.05em;
+	color: var(--text-normal);
+}
+
+.anki-word-pos {
+	color: var(--text-muted);
+	font-size: 0.83em;
+}
+
+.anki-diff-easy   { font-size: 0.78em; color: #22c55e; }
+.anki-diff-medium { font-size: 0.78em; color: #f97316; }
+.anki-diff-hard   { font-size: 0.78em; color: #ef4444; }
+
+.anki-word-def {
+	margin: 4px 0 2px;
+	font-size: 0.88em;
+	color: var(--text-normal);
+}
+
+.anki-word-example {
+	margin: 0;
+	font-size: 0.82em;
+	font-style: italic;
+	color: var(--text-muted);
+}
+
+.anki-btn-in-deck {
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	border: none;
+	border-radius: 6px;
+	padding: 6px 12px;
+	font-size: 0.82em;
+	cursor: default;
+	white-space: nowrap;
+}
+
+/* ── Settings stats ─────────────────────────────────────────────────── */
+.anki-stat-row {
+	display: flex;
+	gap: 8px;
+	padding: 3px 0;
+	font-size: 0.9em;
+}
+
+.anki-stat-label { color: var(--text-muted); }
+.anki-stat-value { font-weight: 600; }

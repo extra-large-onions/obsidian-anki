@@ -1,3 +1,6 @@
+- [ ] this is ass, redo
+- make it text friendly, not some specialized interface
+
 # Obsidian Sample Plugin
 
 This is a sample plugin for Obsidian (https://obsidian.md).

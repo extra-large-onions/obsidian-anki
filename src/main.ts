@@ -1,99 +1,146 @@
-import {App, Editor, MarkdownView, Modal, Notice, Plugin} from 'obsidian';
-import {DEFAULT_SETTINGS, MyPluginSettings, SampleSettingTab} from "./settings";
+import { Notice, Plugin, WorkspaceLeaf } from 'obsidian';
+import { AnkiDB, AnkiSettings, PluginData } from './types';
+import { AnkiDatabase } from './db';
+import { LLMClient } from './llm';
+import { createSampleDeck } from './data/sample-deck';
+import { AddWordModal } from './modals/add-word-modal';
+import { AnalyzeModal } from './modals/analyze-modal';
+import { ReviewView, REVIEW_VIEW_TYPE } from './views/review-view';
+import { AnkiSettingTab, DEFAULT_SETTINGS } from './settings';
 
-// Remember to rename these classes and interfaces!
-
-export default class MyPlugin extends Plugin {
-	settings: MyPluginSettings;
+export default class AnkiPlugin extends Plugin {
+	settings: AnkiSettings;
+	db: AnkiDatabase;
+	private llm: LLMClient;
 
 	async onload() {
-		await this.loadSettings();
+		await this.loadPluginData();
 
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
+		this.db = new AnkiDatabase(
+			this.getData().db,
+			() => this.saveData(this.getData())
+		);
+
+		// First-run: seed sample deck
+		if (!this.settings.dbInitialized) {
+			if (this.db.getDecks().length === 0) {
+				await this.db.addDeck(createSampleDeck());
+			}
+			this.settings.dbInitialized = true;
+			if (!this.settings.defaultDeckId) {
+				this.settings.defaultDeckId = this.db.getFirstDeckId() ?? '';
+			}
+			await this.saveData(this.getData());
+		}
+
+		this.refreshLLM();
+		this.registerView(REVIEW_VIEW_TYPE, leaf => new ReviewView(
+			leaf, this.db, this.settings, this.getActiveDeckId(), () => this.saveData(this.getData())
+		));
+
+		// Ribbon icons
+		this.addRibbonIcon('layers', 'Start Anki Review', () => void this.openReview());
+		this.addRibbonIcon('plus-circle', 'Add Word', () => this.openAddWord());
+		this.addRibbonIcon('search', 'Analyze Sentence', () => this.openAnalyze());
+
+		// Commands
+		this.addCommand({
+			id: 'anki-open-review',
+			name: 'Open daily review',
+			callback: () => void this.openReview(),
+		});
+		this.addCommand({
+			id: 'anki-add-word',
+			name: 'Add new word',
+			callback: () => this.openAddWord(),
+		});
+		this.addCommand({
+			id: 'anki-analyze-sentence',
+			name: 'Analyze sentence with LLM',
+			callback: () => this.openAnalyze(),
 		});
 
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
+		this.addSettingTab(new AnkiSettingTab(this.app, this));
 
-		// This adds a simple command that can be triggered anywhere
-		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
+		// Auto-open review on startup if cards are due
+		this.app.workspace.onLayoutReady(() => {
+			const deckId = this.getActiveDeckId();
+			if (!deckId) return;
+			const stats = this.db.getStats(deckId);
+			if (stats.dueCount > 0 || stats.newCount > 0) {
+				new Notice(`Anki: ${stats.dueCount} due, ${stats.newCount} new — click the layers icon to start.`);
 			}
 		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (editor: Editor, view: MarkdownView) => {
-				editor.replaceSelection('Sample editor command');
-			}
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
-			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView = this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
-
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
-				}
-				return false;
-			}
-		});
-
-		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(document, 'click', (evt: MouseEvent) => {
-			new Notice("Click");
-		});
-
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000));
-
 	}
 
 	onunload() {
+		this.app.workspace.detachLeavesOfType(REVIEW_VIEW_TYPE);
 	}
 
-	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData() as Partial<MyPluginSettings>);
+	// ── Data ──────────────────────────────────────────────────────────────
+
+	private storedDB: AnkiDB = AnkiDatabase.empty();
+
+	getData(): PluginData {
+		return { settings: this.settings, db: this.storedDB };
 	}
 
-	async saveSettings() {
-		await this.saveData(this.settings);
-	}
-}
-
-class SampleModal extends Modal {
-	constructor(app: App) {
-		super(app);
+	private async loadPluginData() {
+		const raw = await this.loadData() as Partial<PluginData> | null;
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, raw?.settings ?? {});
+		this.storedDB = raw?.db ?? AnkiDatabase.empty();
 	}
 
-	onOpen() {
-		let {contentEl} = this;
-		contentEl.setText('Woah!');
+	// ── Helpers ───────────────────────────────────────────────────────────
+
+	getActiveDeckId(): string {
+		if (this.settings.defaultDeckId) return this.settings.defaultDeckId;
+		return this.db.getFirstDeckId() ?? '';
 	}
 
-	onClose() {
-		const {contentEl} = this;
-		contentEl.empty();
+	refreshLLM() {
+		this.llm = new LLMClient(
+			this.settings.openrouterApiKey,
+			this.settings.openrouterModel
+		);
+	}
+
+	// ── UI ────────────────────────────────────────────────────────────────
+
+	async openReview() {
+		const deckId = this.getActiveDeckId();
+		if (!deckId) { new Notice('No deck found. Reload Obsidian.'); return; }
+
+		const existing = this.app.workspace.getLeavesOfType(REVIEW_VIEW_TYPE);
+		const existingLeaf = existing[0];
+		if (existingLeaf) {
+			this.app.workspace.revealLeaf(existingLeaf);
+			(existingLeaf.view as ReviewView).render();
+			return;
+		}
+
+		const leaf = this.app.workspace.getLeaf('tab');
+		if (!leaf) return;
+		await leaf.setViewState({ type: REVIEW_VIEW_TYPE, active: true });
+		this.app.workspace.revealLeaf(leaf);
+	}
+
+	openAddWord() {
+		const deckId = this.getActiveDeckId();
+		if (!deckId) { new Notice('No deck found.'); return; }
+		new AddWordModal(this.app, this.db, deckId, () => {
+			// refresh review view if open
+			const leaves = this.app.workspace.getLeavesOfType(REVIEW_VIEW_TYPE);
+			leaves.forEach(l => (l.view as ReviewView).render());
+		}).open();
+	}
+
+	openAnalyze() {
+		const deckId = this.getActiveDeckId();
+		if (!deckId) { new Notice('No deck found.'); return; }
+		new AnalyzeModal(this.app, this.llm, this.db, deckId, () => {
+			const leaves = this.app.workspace.getLeavesOfType(REVIEW_VIEW_TYPE);
+			leaves.forEach(l => (l.view as ReviewView).render());
+		}).open();
 	}
 }
